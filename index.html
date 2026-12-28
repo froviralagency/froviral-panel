@@ -58,6 +58,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <div><h2>Dar acceso a un trabajador</h2><ol style="padding-left:20px;margin:0"><li>Edita su dominio.</li><li>Escribe su correo, aunque sea ficticio, y una contraseña.</li><li>Pulsa Guardar dominio y luego Copiar acceso para mandárselo.</li></ol><p style="margin-top:12px">Al entrar ve solo su dominio y no puede cambiar nada. Con Ver como trabajador compruebas lo que ve cada uno. Si tiene varios, usa el mismo correo en cada uno.</p><p>Para cambiarle la contraseña, edita su dominio y escribe una nueva. Para quitarle el acceso, borra el correo.</p><p class="mut">Las contraseñas no se pueden ver después de guardarlas. Copia el acceso en ese momento.</p></div></div>
 <h2 style="margin-top:36px">Tus dominios</h2><table><thead><tr><th>Dominio</th><th>Trabajador</th><th></th></tr></thead><tbody id="list"></tbody></table><h2 style="margin-top:40px">Borrador <span id="nb"></span></h2><p class="mut">Webs guardadas para después. No suman ni las ve ningún trabajador. Con Crear web nueva pasas su saldo a otra web, por ejemplo de rocpair.com. Con Activar la usas con su mismo nombre.</p><table><thead><tr><th>Dominio</th><th class="r">Acumulado</th><th></th></tr></thead><tbody id="blist"></tbody></table></section>
 </main></div>
+<style>#dlg{background:var(--sup);color:var(--ink);border:1px solid var(--blue);border-radius:12px;padding:24px;width:min(92vw,440px)}#dlg::backdrop{background:rgba(0,0,0,.72)}#dlg h2{font-size:26px;overflow-wrap:anywhere}#dlg .row{justify-content:flex-end;margin-top:18px}#dy.bad{background:#c4281c;border-color:#c4281c}</style>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dx2"></p><div class="row"><button type="button" id="dn">No, cancelar</button><button type="button" id="dy" class="go"></button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
@@ -167,6 +169,18 @@ const asView=()=>{const u=base.doms.find(d=>d.site==peek);S=peek?{...base,drafts
 async function load(first){if(!sb||mode=='load')return;try{const[a,b,c]=await Promise.all([all('dominios','site,correo,user_id,activo',['site']),all('dias','fecha,site,ingresos,impresiones,estimado',['fecha','site']),all('previos','site,origen,ingresos,impresiones,estimado',['origen'])]);if(busy)return;
   const days={};for(const x of b)(days[x.fecha]??={})[x.site]={g:Number(x.ingresos),i:Number(x.impresiones),...(x.estimado?{e:1}:{})};const ds=v=>a.filter(d=>d.activo==v).map(d=>({site:d.site,mail:d.correo,uid:d.user_id}));S={doms:ds(true),drafts:ds(false),days,prev:c.map(x=>({site:x.site,o:x.origen,g:Number(x.ingresos),i:Number(x.impresiones),...(x.estimado?{e:1}:{})}))};base=S;asView();
   if(first===true)say(mode=='admin'?'Eres el administrador. Solo tú ves todos los dominios.':S.doms.length?'Tus ingresos se actualizan solos.':'Tu usuario aún no tiene un dominio asignado. Avisa al administrador.');draw()}catch{if(first===true)say('No se pudieron leer los datos. Recarga la página.')}}
+// Los botones que quitan o mueven algo piden confirmación antes de actuar.
+let pend=null;
+const asks=b=>{const D=b.dataset,box=b.closest('#list,#blist,#log')?.id,t=s=>usd(sum(START,'9',s).g+tot(S.prev.filter(p=>p.site==s)).g);
+ if(box=='log'&&D.d)return[`¿Borrar el ${day(D.d)} de ${D.s}?`,`Se borra su ingreso de ${usd(S.days[D.d][D.s].g)}. El trabajador también dejará de verlo.`,'Sí, borrar',1];
+ if(box=='list'&&D.d)return[`¿Quitar ${D.d}?`,`Se borran la web, todos sus días cargados y su acumulado (${t(D.d)}). Su trabajador dejará de verla. Si solo quieres ocultarla, usa A borrador.`,'Sí, quitar',1];
+ if(box=='list'&&D.b)return[`¿Pasar ${D.b} al borrador?`,`Deja de sumar en tu total (${t(D.b)}) y su trabajador no la verá. No se borra nada.`,'Sí, pasar a borrador'];
+ if(box=='blist'&&D.a)return[`¿Activar ${D.a}?`,'Empezará a sumar en tu total y la verá su trabajador, si tiene uno.','Sí, activar'];
+ if(box=='blist'&&D.r)return[`¿Devolver el saldo a ${D.r}?`,`Se le restará a ${S.prev.find(p=>p.o==D.r)?.site} y volverá al borrador.`,'Sí, devolver'];return null};
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b.sure)return;const a=asks(b);if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(busy)return say('Espera un momento, se está guardando el cambio anterior.');
+ pend=b;busy++;$('dt').textContent=a[0];$('dx2').textContent=a[1];$('dy').textContent=a[2];$('dy').className=a[3]?'go bad':'go';$('dlg').showModal();$('dn').focus()},true);
+$('dlg').onclose=()=>{const b=pend,yes=$('dlg').returnValue=='si';pend=null;busy--;$('dlg').returnValue='';if(yes&&b){b.sure=true;b.click();b.sure=false}};
+$('dn').onclick=()=>$('dlg').close('no');$('dy').onclick=()=>$('dlg').close('si');
 const lerr=t=>$('lerr').textContent=t;
 async function enter(u){try{const adm=ok(await sb.rpc('es_admin'));mode=adm?'admin':'socio';$('login').hidden=true;$('app').hidden=false;tab='resumen';await load(true)}catch{lerr('No se pudo abrir el panel. Inténtalo otra vez.')}}
 $('fl').onsubmit=async e=>{e.preventDefault();if(!sb)return;$('lb').disabled=true;lerr('');const{data,error}=await sb.auth.signInWithPassword({email:$('lu').value.trim(),password:$('lp').value});$('lp').value='';$('lb').disabled=false;if(error)return lerr(error.status==400?'Correo o contraseña incorrectos.':error.status==429?'Demasiados intentos. Espera unos minutos.':'No hay conexión con el servidor. Inténtalo otra vez.');enter(data.user)};
