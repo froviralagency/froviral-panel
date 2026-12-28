@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <h2 style="margin-top:36px">Tus dominios</h2><table><thead><tr><th>Dominio</th><th>Trabajador</th><th></th></tr></thead><tbody id="list"></tbody></table><h2 style="margin-top:40px">Borrador <span id="nb"></span></h2><p class="mut">Webs guardadas para después. No suman ni las ve ningún trabajador. Con Crear web nueva pasas su saldo a otra web, por ejemplo de rocpair.com. Con Activar la usas con su mismo nombre.</p><table><thead><tr><th>Dominio</th><th class="r">Acumulado</th><th></th></tr></thead><tbody id="blist"></tbody></table></section>
 </main></div>
 <style>#dlg{background:var(--sup);color:var(--ink);border:1px solid var(--blue);border-radius:12px;padding:24px;width:min(92vw,440px)}#dlg::backdrop{background:rgba(0,0,0,.72)}#dlg h2{font-size:26px;overflow-wrap:anywhere}#dlg .row{justify-content:flex-end;margin-top:18px}#dy.bad{background:#c4281c;border-color:#c4281c}</style>
-<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dx2"></p><div class="row"><button type="button" id="dn">No, cancelar</button><button type="button" id="dy" class="go"></button></div></dialog>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dx2"></p><div class="row"><button type="button" id="dn">Cancelar</button><button type="button" id="dy" class="go"></button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
@@ -88,14 +88,14 @@ function draw(){
  opts($('src'),names.length==1?[[names[0],names[0]]]:[['',admin?'Todos los dominios':'Todos mis dominios'],...names.map(s=>[s,s])]);const f=$('src').value;
  let a=$('r0').value||START,b=$('r1').value||T;if(a<START)a=START;if(b<a)b=a;
  const mo=T.slice(0,8)+'01',M=mo<START?START:mo,m=sum(M,T,f),pv=prev(f),pt=tot(pv),inM=mo=='2026-12-01'&&pv.length>0;if(inM){m.g+=pt.g;m.i+=pt.i;m.e=m.e||pt.e}
- $('kpi').innerHTML=[['Hoy',sum(T,T,f)],['Ayer',sum(ago(1),ago(1),f)],['Últimos 7 días',sum(ago(6),T,f)],['Generado del mes',m]].map(([n,x],k)=>`<div><span class="mut">${n}</span><b class="n">${usd(x.g)}</b><span class="mut">${im(x)} impresiones${k==3&&inM?`<br>Acumulado anterior: ${usd(pt.g-pt.x)}${pt.x?`<br>Ajuste: ${usd(pt.x)}`:''}`:""}</span></div>`).join('');{const P={hoy:sum(T,T,f),ayer:sum(ago(1),ago(1),f),sem:sum(ago(6),T,f),mes:{...m,x:inM?pt.x:0}}[$('per').value];$('avg').textContent=P.i>0?ec(P.g-(P.x||0),P.i):usd(0);$('avi').textContent=im(P)}
+ $('kpi').innerHTML=[['Hoy',sum(T,T,f)],['Ayer',sum(ago(1),ago(1),f)],['Últimos 7 días',sum(ago(6),T,f)],['Generado del mes',m]].map(([n,x],k)=>`<div><span class="mut">${n}</span><b class="n">${usd(x.g)}</b><span class="mut">${im(x)} impresiones${k==3&&inM?`<br>Acumulado anterior: ${usd(pt.g)}`:""}</span></div>`).join('');{const P={hoy:sum(T,T,f),ayer:sum(ago(1),ago(1),f),sem:sum(ago(6),T,f),mes:{...m,x:inM?pt.x:0}}[$('per').value];$('avg').textContent=P.i>0?ec(P.g-(P.x||0),P.i):usd(0);$('avi').textContent=im(P)}
  const ds=range(a,b),vs=ds.map(d=>sum(d,d,f)),mx=Math.max(...vs.map(v=>v.g),.01);if(pick==null||pick>=ds.length)pick=ds.length-1;
  $('bars').innerHTML=vs.map((v,i)=>`<button data-i="${i}" aria-pressed="${i==pick}" aria-label="${day(ds[i])}: ${usd(v.g)}"><i style="height:${Math.max(0,v.g/mx*100)}%"></i></button>`).join('');
  const rd=i=>$('read').textContent=`${day(ds[i])}: ${usd(vs[i].g)}, ${im(vs[i])} impresiones`;rd(pick);
  $('bars').onclick=e=>{const x=e.target.closest('button');if(!x)return;pick=+x.dataset.i;for(const y of $('bars').children)y.setAttribute('aria-pressed',y==x);rd(pick)};
  $('bars').onmouseover=e=>{const x=e.target.closest('button');if(x)rd(+x.dataset.i)};$('bars').onmouseleave=()=>rd(pick);
  $('daily').innerHTML=ds.map((d,i)=>`<tr><td>${day(d)}</td><td class="r">${usd(vs[i].g)}</td><td class="r">${im(vs[i])}</td><td class="r">${ec(vs[i].g,vs[i].i)}</td></tr>`).reverse().join('');
- $('prevs').hidden=!pv.length;$('pvb').innerHTML=pv.map(p=>`<tr><td>${adj(p)?'Ajuste del administrador':esc(p.o)}${p.o!=p.site&&names.length>1&&!f?`<br><span class="mut">Va a ${esc(p.site)}</span>`:''}</td><td class="r">${usd(p.g)}</td><td class="r">${im(p)}</td><td class="r">${ec(p.g,p.i)}</td></tr>`).join('')+`<tr><td><strong>Total</strong></td><td class="r"><strong>${usd(pt.g)}</strong></td><td class="r"><strong>${im(pt)}</strong></td><td class="r"><strong>${ec(pt.g-pt.x,pt.i)}</strong></td></tr>`;$('doms').hidden=names.length<2;$('est').hidden=!m.e&&!vs.some(v=>v.e);
+ $('prevs').hidden=!pv.length||(pt.x>0&&(!!f||names.length==1));$('pvb').innerHTML=pv.filter(p=>!adj(p)).map(p=>`<tr><td>${esc(p.o)}${p.o!=p.site&&names.length>1&&!f?`<br><span class="mut">Va a ${esc(p.site)}</span>`:''}</td><td class="r">${usd(p.g)}</td><td class="r">${im(p)}</td><td class="r">${ec(p.g,p.i)}</td></tr>`).join('')+`<tr><td><strong>Total</strong></td><td class="r"><strong>${usd(pt.g)}</strong></td><td class="r"><strong>${im(pt)}</strong></td><td class="r"><strong>${ec(pt.g-pt.x,pt.i)}</strong></td></tr>`;$('doms').hidden=names.length<2;$('est').hidden=!m.e&&!vs.some(v=>v.e);
  $('srcs').innerHTML=names.filter(s=>!f||s==f).map(s=>{const x=sum(M,T,s),p=inM?tot(prev(s)):{g:0,i:0,x:0,e:0};return[s,{g:x.g+p.g,i:x.i+p.i,e:x.e||p.e,x:p.x}]}).sort((x,y)=>y[1].g-x[1].g).map(([s,x])=>`<tr><td>${esc(s)}</td><td class="r">${usd(x.g)}</td><td class="r">${im(x)}</td><td class="r">${ec(x.g-x.x,x.i)}</td></tr>`).join('');
  if(!admin)return;
  opts($('ms'),names.map(s=>[s,s]));
@@ -178,7 +178,7 @@ const asks=b=>{const D=b.dataset,box=b.closest('#list,#blist,#log')?.id,t=s=>usd
  if(box=='blist'&&D.a)return[`¿Activar ${D.a}?`,'Empezará a sumar en tu total y la verá su trabajador, si tiene uno.','Sí, activar'];
  if(box=='blist'&&D.r)return[`¿Devolver el saldo a ${D.r}?`,`Se le restará a ${S.prev.find(p=>p.o==D.r)?.site} y volverá al borrador.`,'Sí, devolver'];return null};
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b.sure)return;const a=asks(b);if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(busy)return say('Espera un momento, se está guardando el cambio anterior.');
- pend=b;busy++;$('dt').textContent=a[0];$('dx2').textContent=a[1];$('dy').textContent=a[2];$('dy').className=a[3]?'go bad':'go';$('dlg').showModal();$('dn').focus()},true);
+ pend=b;busy++;$('dt').textContent='¿Estás seguro de este cambio?';$('dx2').textContent=a[0]+' '+a[1];$('dy').textContent='Confirmar';$('dy').className=a[3]?'go bad':'go';$('dlg').showModal();$('dn').focus()},true);
 $('dlg').onclose=()=>{const b=pend,yes=$('dlg').returnValue=='si';pend=null;busy--;$('dlg').returnValue='';if(yes&&b){b.sure=true;b.click();b.sure=false}};
 $('dn').onclick=()=>$('dlg').close('no');$('dy').onclick=()=>$('dlg').close('si');
 const lerr=t=>$('lerr').textContent=t;
